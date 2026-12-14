@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.lagrotte.muscu"
+    android:versionCode="24"
+    android:versionName="2.14">
+
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+
+    <!-- Vibration en fin de repos -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Photo du plat (Gemini, clé de l'utilisateur), salles autour de moi (OpenStreetMap),
+         produits (Open Food Facts), animations des exos -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- « Autour de moi » : position demandée seulement quand on ouvre l'onglet -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Pas de la montre via Santé Connect (Android 14+) -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <!-- Rappel de séance et fin du repos (notification relayée par la montre) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+
+    <!-- Bouton « ouvrir Galaxy Wearable » : Android 11+ ne voit les autres applis que si on les déclare -->
+    <queries>
+        <package android:name="com.samsung.android.app.watchmanager" />
+    </queries>
+
+    <application
+        android:label="La Grotte"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="true"
+        android:hardwareAccelerated="true"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|uiMode|smallestScreenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Exigé par Santé Connect (Android 14+) pour pouvoir demander une autorisation santé -->
+        <activity-alias
+            android:name=".ViewPermissionUsageActivity"
+            android:exported="true"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Rappels : reçoit l'alarme, et se reprogramme après un redémarrage ou une mise à jour -->
+        <receiver
+            android:name=".Remind"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Widget de l'écran d'accueil : séance du jour et ce qu'il reste à manger -->
+        <receiver
+            android:name=".Widget"
+            android:label="La Grotte"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
+        <!-- Photo du plat : l'appareil photo écrit dans le cache de l'appli, rien d'autre n'est partagé -->
+        <provider
+            android:name=".PhotoProvider"
+            android:authorities="app.lagrotte.muscu.photo"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0f12">
+<title>@@TITLE@@</title>
+<meta name="claude:search" content="Carnet de musculation pour la maison ou la salle : séance du jour Push ou Pull, séries, charges et minuteur de repos. Chaque exercice a sa fiche avec une animation 3D et le détail des muscles qui travaillent. Compteur de calories et de protéines, pesées et courbes de progrès. Interface sombre façon appli de suivi comme Hevy ou Strong.">
+@@HEAD@@<style>
+@@FONTS@@@@CSS@@
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand">LA GROTTE</span>
+    <span class="top-r" id="days"></span>
+  </header>
+  <main id="main"></main>
+</div>
+<div id="timer" class="timer" hidden></div>
+<nav class="tabs" aria-label="Navigation">
+  <div class="tabs-in">
+    <a class="tab" href="#seance" data-view="seance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M6 7v10M3.5 9v6M18 7v10M20.5 9v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Séance</a>
+    <a class="tab" href="#exos" data-view="exos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2.3" fill="currentColor"/><path d="M12 8v7M12 15l-3.5 6M12 15l3.5 6M5 7.5l7 2 7-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Exos</a>
+    <a class="tab" href="#bouffe" data-view="bouffe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4.5 3v4.5a2.5 2.5 0 0 0 5 0V3M17 3c-2 1.5-3 4-3 7v3h3M17 3v18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Bouffe</a>
+    <a class="tab" href="#progres" data-view="progres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19.5h18M5 16l4.5-5 3.5 3 6-7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="6.5" r="1.8" fill="currentColor"/></svg>Progrès</a>
+    <a class="tab" href="#regles" data-view="regles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 10h6M9 13.5h6M9 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Règles</a>
+  </div>
+</nav>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+@@SCAN@@<script>
+@@SCENES@@
+</script>
+<script>
+@@APP@@
+</script>
+</body>
+</html>

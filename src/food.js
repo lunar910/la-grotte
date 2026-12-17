@@ -30,7 +30,7 @@
   var FD_GOAL = { masse: ["Prise de masse", 0.1], maintien: ["Maintien", 0], seche: ["Sèche", -0.2] };
   var FD_ACT = [[1.4, "Peu actif"], [1.55, "Actif (4 séances par semaine)"], [1.75, "Très actif"]];
   var CAN_AI = NATIVE && (function () { try { return typeof window.GrotteAndroid.aiAsk === "function"; } catch (e) { return false; } })();
-  var AI_KEY = "la-grotte.ai";
+  var AI_KEY = window.GROTTE_PREVIEW ? LS_KEY + ".ai" : "la-grotte.ai";
   var AI_PROMPT = "Tu es un outil de suivi alimentaire. Regarde la photo et liste chaque aliment visible avec une estimation réaliste de sa quantité. " +
     "Réponds uniquement en JSON, sous la forme {\"items\":[{\"nom\":\"riz blanc cuit\",\"grammes\":180,\"kcal\":234,\"proteines\":5,\"glucides\":50,\"lipides\":1}]}. " +
     "Les valeurs sont celles de la quantité estimée, pas de 100 g. Noms en français. Compte l'huile ou la sauce si elles se voient. Si la photo ne montre pas de nourriture, réponds {\"items\":[]}.";
@@ -77,7 +77,7 @@
     if (typeof p.age === "number" && p.age >= 14 && p.age <= 90) F.prof.age = Math.round(p.age);
     if (p.sex === "f") F.prof.sex = "f";
     if (p.act === 1.4 || p.act === 1.75) F.prof.act = p.act;
-    if (FD_GOAL[p.goal]) F.prof.goal = p.goal;
+    if (typeof p.goal === "string" && owns(FD_GOAL, p.goal)) F.prof.goal = p.goal;
     if (typeof p.at === "string" && YMD_RE.test(p.at)) F.prof.at = p.at;
     if (typeof o.adj === "number" && isFinite(o.adj)) F.adj = Math.max(-500, Math.min(500, Math.round(o.adj / 50) * 50));
     if (typeof o.adjAt === "string" && YMD_RE.test(o.adjAt)) F.adjAt = o.adjAt;
@@ -93,7 +93,7 @@
   // Dépense au repos (formule de Mifflin-St Jeor) × activité, + la marge de l'objectif, + le réglage automatique de la semaine.
   function fdTargets() {
     var w = fdWeight(), p = state.food.prof;
-    if (!w || !p.h || !p.age) return null;
+    if (!w || !p.h || p.age < 18) return null;
     var bmr = 10 * w + 6.25 * p.h - 5 * p.age + (p.sex === "f" ? -161 : 5);
     var kcal = Math.round((bmr * p.act * (1 + FD_GOAL[p.goal][1]) + state.food.adj) / 10) * 10;
     // Protéines : 1,6 g/kg (Morton 2018, Nunes 2022) ; en sèche 2,2 g/kg (Helms 2014 : 2,3-3,1 g/kg de masse maigre ;
@@ -101,32 +101,36 @@
     var prot = Math.round((p.goal === "seche" ? 2.2 : 1.6) * w), fat = Math.round(0.9 * w);
     return { k: kcal, p: prot, f: fat, c: Math.max(0, Math.round((kcal - 4 * prot - 9 * fat) / 4)), w: w };
   }
-  // Une fois par semaine : compare la moyenne des pesées des 7 derniers jours à celle des 7 jours d'avant, et corrige de 100 kcal.
-  // Cibles : masse +0,25 à +0,5 % du poids par semaine, sèche −0,5 à −1 %, maintien ±0,25 %.
-  // Ne regarde que les pesées faites depuis que le profil est réglé ou que l'objectif a changé (prof.at).
-  function foodAutoAdjust() {
-    var F = state.food, p = F.prof, b = state.body.filter(function (e) { return p.at && e.d >= p.at; });
-    if (b.length < 2 || !p.h || !p.age) return;
-    var last = b[b.length - 1], end = parseYmd(last.d);
-    if (F.adjAt && daysBetween(parseYmd(F.adjAt), end) < 6) return;
-    function avg(from, to) {
-      var sum = 0, n = 0;
-      b.forEach(function (e) { var k = daysBetween(parseYmd(e.d), end); if (k >= from && k <= to) { sum += e.kg; n++; } });
-      return n ? sum / n : 0;
-    }
-    var now = avg(0, 6), prev = avg(7, 13);
-    if (!now || !prev) return;
-    var rate = (now - prev) / prev * 100, d = 0;
-    if (p.goal === "masse") d = rate < 0.25 ? 100 : rate > 0.5 ? -100 : 0;
-    else if (p.goal === "seche") d = rate > -0.5 ? -100 : rate < -1 ? 100 : 0;
-    else d = rate < -0.25 ? 100 : rate > 0.25 ? -100 : 0;
-    F.adj = Math.max(-500, Math.min(500, F.adj + d));
-    F.adjAt = last.d;
-    F.adjWhy = (d ? (d > 0 ? "+" : "−") + Math.abs(d) + " kcal" : "objectif gardé") + ", poids " + (rate >= 0 ? "+" : "−") + fmtKg(Math.abs(Math.round(rate * 10) / 10)) + " % par semaine";
-    saveFood();
-    if (state.view === "bouffe") softRender(true);
+  // Les seuils de la v2.14 ne déclenchent plus de modification automatique.
+  // Une seule pesée par date. Le choix reste à l'utilisateur.
+  function foodProposal() {
+    var F = state.food, p = F.prof, end = dayStart(new Date());
+    if (!p.at || !fdTargets() || (F.adjAt && daysBetween(parseYmd(F.adjAt), end) < 7)) return null;
+    var weeks = [[], []], seen = {};
+    state.body.forEach(function (e) {
+      var k = daysBetween(parseYmd(e.d), end);
+      if (e.d >= p.at && !seen[e.d] && k >= 0 && k < 14) {
+        weeks[Math.floor(k / 7)].push(e.kg);
+        seen[e.d] = true;
+      }
+    });
+    if (weeks.some(function (w) { return w.length < 3; })) return null;
+    var av = weeks.map(function (w) { return w.reduce(function (a, v) { return a + v; }, 0) / w.length; });
+    var rate = (av[0] - av[1]) / av[1] * 100;
+    var limits = p.goal === "masse" ? [0.25, 0.5] : p.goal === "seche" ? [-1, -0.5] : [-0.25, 0.25];
+    var delta = rate < limits[0] ? 100 : rate > limits[1] ? -100 : 0;
+    delta = Math.max(-500, Math.min(500, F.adj + delta)) - F.adj;
+    return { change: delta, day: ymd(end), note: fmtKg(av[1]) + " → " + fmtKg(av[0]) + " kg en moyenne (" + weeks[1].length + " puis " + weeks[0].length + " pesées)" };
   }
-  setTimeout(foodAutoAdjust, 600);
+  function foodReview() {
+    var q = foodProposal();
+    if (!q) return '<p class="small">Pour revoir la cible, il faut au moins 3 pesées par semaine sur les 14 derniers jours, depuis le choix de l’objectif. Un ajustement maximum par semaine.</p>';
+    var label = q.change > 0 ? "+100" : "−100";
+    return '<div class="food-review"><b>Tendance sur 14 jours</b><p class="small">' + q.note + '.</p>' +
+      (q.change ? '<p class="small">Option calculée à partir du poids seul. La cible actuelle reste en place sans ton accord.</p>' +
+        '<div class="btns"><button class="btn" data-act="fd-review" data-v="' + q.change + '">Appliquer ' + label + ' kcal/j</button><button class="btn" data-act="fd-review" data-v="0">Garder</button></div>' :
+        '<p class="small">Aucun ajustement proposé.</p>') + '</div>';
+  }
 
   /* --- vue --- */
   var fdDay = null, fdPend = [];
@@ -139,15 +143,17 @@
     var pct = t ? Math.min(100, Math.round(v / t * 100)) : 0;
     return '<div class="fd-b"><p><span>' + lab + '</span><b id="' + id + '">' + fN(v) + (t ? " / " + fN(t) : "") + " " + unit + '</b></p><div class="fd-tr"><i style="width:' + pct + '%"></i></div></div>';
   }
+  function minorProfile() { return state.food.prof.age > 0 && state.food.prof.age < 18; }
   function viewBouffe() {
     var d = fdCur(), today = ymd(new Date()), l = fdList(d), s = fdSum(l), t = fdTargets(), F = state.food;
     return '<h1 class="vt">Bouffe</h1><div class="fd-nav"><button class="btn" data-act="fd-prev" aria-label="Jour d\'avant">‹</button><b id="fdDate">' + (d === today ? "Aujourd'hui" : fmtDate(parseYmd(d))) +
       '</b><button class="btn" data-act="fd-next" aria-label="Jour d\'après"' + (d >= today ? " disabled" : "") + ">›</button></div>" +
-      '<section class="tile"><div class="fd-goal"><p>Objectif</p>' + seg("fd-goal", F.prof.goal, [["masse", "Masse"], ["maintien", "Maintien"], ["seche", "Sèche"]]) + "</div>" + fdBar("fdK", "Calories", s.k, t && t.k, "kcal") + fdBar("fdP", "Protéines", s.p, t && t.p, "g") + fdBar("fdC", "Glucides", s.c, t && t.c, "g") + fdBar("fdF", "Lipides (gras)", s.f, t && t.f, "g") + fdXDay(l) +
-      '<p class="small" id="fdWhy">' + (t ? "Objectifs calculés sur ta dernière pesée (" + fmtKg(t.w) + " kg), " + FD_GOAL[F.prof.goal][0].toLowerCase() + ". C'est une estimation." + (F.adjWhy ? " Réglage auto du " + fmtDate(parseYmd(F.adjAt)) + " : " + esc(F.adjWhy) + "." : "")
-        : "Pas encore de limite du jour : remplis « Mon profil » (taille, âge" + (fdWeight() ? "" : ", poids") + ").") + "</p>" +
+      '<section class="tile">' + (minorProfile() ? "" : '<div class="fd-goal"><p>Objectif</p>' + seg("fd-goal", F.prof.goal, [["masse", "Masse"], ["maintien", "Maintien"], ["seche", "Sèche"]]) + "</div>") + fdBar("fdK", "Calories", s.k, t && t.k, "kcal") + fdBar("fdP", "Protéines", s.p, t && t.p, "g") + fdBar("fdC", "Glucides", s.c, t && t.c, "g") + fdBar("fdF", "Lipides (gras)", s.f, t && t.f, "g") + fdXDay(l) +
+      '<p class="small" id="fdWhy">' + (t ? "Objectifs calculés sur ta dernière pesée (" + fmtKg(t.w) + " kg), " + FD_GOAL[F.prof.goal][0].toLowerCase() + ". C'est une estimation." + (F.adjWhy ? " Dernier réglage du " + fmtDate(parseYmd(F.adjAt)) + " : " + esc(F.adjWhy) + "." : "")
+        : minorProfile() ? "Journal seul. Les estimations de besoins et les ajustements sont réservés aux adultes." : "Indique taille, âge et poids dans Mon profil pour voir une estimation.") + "</p>" +
+      (t && d === today ? foodReview() : "") +
       '<button class="btn wide' + (t ? "" : " solid") + '" data-act="fd-prof">Mon profil</button></section>' +
-      '<div class="btns fd-add"><button class="btn solid" data-act="fd-pick">Ajouter un aliment</button><button class="btn" data-act="fd-quick">Saisie rapide</button><button class="btn" data-act="fd-what">Quoi manger ?</button>' +
+      '<div class="btns fd-add"><button class="btn solid" data-act="fd-pick">Ajouter un aliment</button><button class="btn" data-act="fd-quick">Saisie rapide</button>' + (minorProfile() ? "" : '<button class="btn" data-act="fd-what">Quoi manger ?</button>') +
       (CAN_SCAN ? '<button class="btn" data-act="fd-scan">Code-barres</button><input type="file" id="fdScan" accept="image/*" capture="environment" hidden>' : "") +
       (CAN_AI ? '<button class="btn" data-act="fd-photo">Photo du plat</button><input type="file" id="fdPhoto" accept="image/*" capture="environment" hidden><input type="file" id="fdFridge" accept="image/*" capture="environment" hidden>' : "") + "</div>" +
       '<h2 class="st">' + (d === today ? "Mangé aujourd'hui" : "Mangé ce jour-là") + '</h2><section class="tile">' + (l.length ? '<ul class="fd-l">' + l.map(function (x, i) {
@@ -222,7 +228,7 @@
       fdIn("fpH", "Taille (cm)", p.h || "", "numeric") + fdIn("fpA", "Âge", p.age || "", "numeric") + "</div>" + fdIn("fpW", "Poids (kg)", w ? fmtKg(w) : "") +
       '<label for="fpS">Sexe</label><select id="fpS">' + fdOpt("h", p.sex, "Homme") + fdOpt("f", p.sex, "Femme") + "</select>" +
       '<label for="fpAct">Activité</label><select id="fpAct">' + FD_ACT.map(function (a) { return fdOpt(a[0], p.act, a[1]); }).join("") + "</select>" +
-      (CAN_AI ? fdIn("fpKey", "Clé Gemini (pour la photo du plat)", aiKey(), "text") + '<p class="small">Clé gratuite à créer sur aistudio.google.com/apikey. Elle reste dans ce téléphone. Tes photos partent chez Google, qui peut s\'en servir en version gratuite.</p>' : "") +
+      (CAN_AI ? fdIn("fpKey", "Clé Gemini (pour la photo du plat)", aiKey(), "text").replace("<input ", '<input type="password" ') + '<p class="small">Clé gratuite à créer sur aistudio.google.com/apikey. Elle reste dans ce téléphone. Tes photos partent chez Google, qui peut s\'en servir en version gratuite.</p>' : "") +
       fdBtns("Enregistrer") + "</form>", "Mon profil");
   }
   function fdPhotoSheet(items) {
@@ -288,7 +294,9 @@
         wv = Math.round(wv * 10) / 10;
         if (wv !== fdWeight()) { var td = ymd(new Date()); state.body = sanitizeBody(state.body.filter(function (e) { return e.d !== td; }).concat([{ d: td, kg: wv }])); saveBody(); }
       }
-      if (!F.prof.at) F.prof.at = ymd(new Date());
+      if (!F.prof.at || F.prof.age !== age || F.prof.h !== h || F.prof.sex !== f.querySelector("#fpS").value || F.prof.act !== +f.querySelector("#fpAct").value) {
+        F.prof.at = ymd(new Date()); F.adj = 0; F.adjWhy = ""; F.adjAt = "";
+      }
       F.prof.h = h; F.prof.age = age; F.prof.sex = f.querySelector("#fpS").value === "f" ? "f" : "h"; F.prof.act = +f.querySelector("#fpAct").value;
       state.food = sanitizeFood(F);
       var ke = f.querySelector("#fpKey");
@@ -312,9 +320,16 @@
     var d = fdCur(), today = ymd(new Date());
     if (act === "fd-prev") { fdDay = ymd(addDays(parseYmd(d), -1)); softRender(true); }
     else if (act === "fd-next") { var n = ymd(addDays(parseYmd(d), 1)); fdDay = n >= today ? null : n; softRender(true); }
+    else if (act === "fd-review") {
+      var q = foodProposal(), adjust = +b.getAttribute("data-v");
+      if (!q || !q.change || (adjust && adjust !== q.change)) { softRender(true); return; }
+      state.food.adj += adjust; state.food.adjAt = q.day;
+      state.food.adjWhy = (adjust ? (adjust > 0 ? "+" : "") + adjust + " kcal/j" : "cible conservée") + " · " + q.note;
+      saveFood(); softRender(true); toast("Choix enregistré.");
+    }
     else if (act === "fd-goal") {
       var gv = b.getAttribute("data-v"), F = state.food;
-      if (!FD_GOAL[gv] || gv === F.prof.goal) return;
+      if (minorProfile() || !owns(FD_GOAL, gv) || gv === F.prof.goal) return;
       F.prof.goal = gv; F.adj = 0; F.adjAt = ""; F.adjWhy = "";
       if (F.prof.at) F.prof.at = today; // le réglage de la semaine repart de zéro avec le nouvel objectif
       saveFood(); softRender(true); toast("Objectif : " + FD_GOAL[gv][0].toLowerCase() + ". Calories recalculées.");

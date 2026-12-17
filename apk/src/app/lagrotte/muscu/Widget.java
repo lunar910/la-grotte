@@ -58,7 +58,8 @@ public class Widget extends AppWidgetProvider {
         int layout = r.getIdentifier("widget", "layout", pkg);
         if (layout == 0) return null;
         SharedPreferences p = c.getSharedPreferences(PREFS, 0);
-        WidgetText t = WidgetText.make(p.getString("plan", ""), p.getString("st", ""), p.getString("done", ""), p.getString("fd", ""),
+        WidgetText t = WidgetText.make(p.getString("plan", ""), p.getString("st", ""), p.getString("done", ""),
+                p.getString("doneType", ""), p.getString("fd", ""),
                 p.getInt("kt", 0), p.getInt("pt", 0), p.getInt("ke", 0), p.getInt("pe", 0), Calendar.getInstance());
         RemoteViews v = new RemoteViews(pkg, layout);
         int top = r.getIdentifier("w_top", "id", pkg);

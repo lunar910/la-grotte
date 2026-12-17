@@ -34,10 +34,16 @@ final class WidgetText {
      * done : jour de la dernière séance finie ; fd : jour des totaux mangés ; kt, pt : objectifs kcal et protéines ; ke, pe : mangé.
      */
     static WidgetText make(String plan, String st, String done, String fd, int kt, int pt, int ke, int pe, Calendar now) {
+        return make(plan, st, done, "", fd, kt, pt, ke, pe, now);
+    }
+
+    /** Le type réalisé peut différer du planning. Il ne concerne que le jour indiqué. */
+    static WidgetText make(String plan, String st, String done, String doneType, String fd, int kt, int pt, int ke, int pe, Calendar now) {
         String today = String.format(Locale.US, "%04d-%02d-%02d", now.get(Calendar.YEAR), now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH));
         int wait = daysTo(st, now);
         String[] days = plan == null || wait > 0 ? new String[0] : plan.split("\\|", -1);
         String type = days.length == 7 ? days[(now.get(Calendar.DAY_OF_WEEK) + 5) % 7] : "";
+        if (today.equals(done) && doneType != null && !doneType.isEmpty()) type = doneType;
         boolean rest = "rest".equals(type);
         String name = "push".equals(type) ? "Push" : "pull".equals(type) ? "Pull" : "legs".equals(type) ? "Jambes" : rest ? "Repos" : "";
         int color = "push".equals(type) ? 0xFFFF7A45 : "pull".equals(type) ? 0xFF55A5FF : "legs".equals(type) ? 0xFFB594FF : 0xFF000000 | GREY;

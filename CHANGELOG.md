@@ -4,6 +4,21 @@ Les versions 1.0 à 2.14 ont été développées avec Claude entre le 12/11 et l
 Leur code n'a pas été gardé version par version : ce dépôt part de la **2.14**, reconstruite à partir de l'APK publié
 (voir le README). Cette page résume ce que chaque version a apporté.
 
+## 2.15 — 17/12/2026
+
+Le planning par défaut reste celui de la 2.14, avec Push le lundi et le jeudi, Pull le mardi et le vendredi. Les mouvements, les séries, les fourchettes de répétitions et les repos du format complet sont conservés à la maison, avec barre EZ et en salle.
+
+- Bilan mensuel avec calendrier, détail du jour, points forts et plateaux possibles. Les tendances distinguent le lieu et le format.
+- Vue **Un exo** avec navigation entre les exercices, reprise de la position et retour à la liste. Estimation de la durée avant et pendant la séance, personnalisée selon les séances terminées.
+- Notifications de repos Android avec série à venir et action **+30 s**. Test de montre indépendant avec accusé de réception facultatif. Le comportement au poignet reste à vérifier sur appareil.
+- Planning modifiable, format court ponctuel, suivi des séances décalées, séparation des charges maison et salle et reprise explicite d’un cycle.
+- Saisie rapide, marge de fin de séance, reprise du chrono, comparaison des performances, correction du carnet et annulation de la dernière correction.
+- Copie v3 avec import des sauvegardes 2.14, préservation de la séance en cours et inclusion facultative des repas et du profil.
+- Suivi alimentaire, comptage des mouvements unilatéraux, widget et mode hors ligne améliorés.
+- Démo autonome avec données fictives, construction d’un APK d’essai indépendant et tests du programme d’origine, de l’interface et des règles Android. Le manifeste passe au code 25.
+
+Voir le [guide de prise en main](ESSAI.md) pour les calculs, les limites et les vérifications.
+
 ## 2.14 — 09/12/2026
 - « Le muscle, de près » en **images 3D** tirées des modèles anatomiques libres Z-Anatomy (CC BY-SA 4.0, d'après BodyParts3D) :
   zooms par zone, cartes devant / derrière, comparaison avec l'exo voisin, nom posé sur chaque faisceau.

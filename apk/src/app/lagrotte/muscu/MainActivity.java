@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
     private static final String FINE = "android.permission.ACCESS_FINE_LOCATION";
     private static final String COARSE = "android.permission.ACCESS_COARSE_LOCATION";
     /** Identité envoyée aux serveurs (carte, animations, Open Food Facts) : à changer à chaque version. */
-    private static final String UA = "LaGrotte/2.14 (appli perso Android; app.lagrotte.muscu)";
+    private static final String UA = "LaGrotte/2.15 (appli perso Android; app.lagrotte.muscu)";
     /** Adresse de contact demandée par Open Food Facts : remplacer @@CONTACT@@ par la sienne pour être identifié chez eux. */
     private static final String CONTACT = "@@CONTACT@@";
     /** Serveurs Overpass (OpenStreetMap) pour « Autour de moi ». */
@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private final Net net = new Net(MAPS, UA, 8000, 25000);
-    private final Net offNet = new Net(new String[0], CONTACT.startsWith("@@") ? UA : "LaGrotte/2.14 (" + CONTACT + ")", 6000, 14000);
+    private final Net offNet = new Net(new String[0], CONTACT.startsWith("@@") ? UA : "LaGrotte/2.15 (" + CONTACT + ")", 6000, 14000);
 
     // « Autour de moi » (v2.1) : une position à la demande, jamais gardée ; la page l'arrondit à ~100 m avant tout envoi.
     private final Handler geoHandler = new Handler(Looper.getMainLooper());
@@ -212,6 +212,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        js("window.__restResume&&window.__restResume()");
     }
 
     @Override
@@ -737,7 +738,7 @@ public class MainActivity extends Activity {
             }).start();
         }
 
-        /** v2.3 : widget. json {plan, st, done, fd, kt, pt, ke, pe} (voir WidgetText.make). */
+        /** Widget. json {plan, st, done, doneType, fd, kt, pt, ke, pe} (voir WidgetText.make). */
         @JavascriptInterface
         public void widgetSet(String json) {
             try {
@@ -746,6 +747,7 @@ public class MainActivity extends Activity {
                         .putString("plan", o.optString("plan", ""))
                         .putString("st", o.optString("st", ""))
                         .putString("done", o.optString("done", ""))
+                        .putString("doneType", o.optString("doneType", ""))
                         .putString("fd", o.optString("fd", ""))
                         .putInt("kt", o.optInt("kt", 0))
                         .putInt("pt", o.optInt("pt", 0))
@@ -817,7 +819,13 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** v2.3, fin du repos sur la montre : json {at: heure de fin en ms (0 = annuler), label, ask}. */
+        /** État local de l'alarme et du test. Le téléphone ne connaît pas la réception sur la montre. */
+        @JavascriptInterface
+        public String restInfo() {
+            return RestAlerts.info(MainActivity.this);
+        }
+
+        /** Deux alarmes distinctes, identifiées par test, token et échéance. */
         @JavascriptInterface
         public void restSet(final String json) {
             runOnUiThread(new Runnable() {
@@ -829,7 +837,7 @@ public class MainActivity extends Activity {
                                 && checkSelfPermission(Remind.PERM) != PackageManager.PERMISSION_GRANTED) {
                             requestPermissions(new String[]{Remind.PERM}, REQ_NOTIF);
                         }
-                        Remind.rest(MainActivity.this, o.optLong("at", 0), o.optString("label", ""));
+                        RestAlerts.update(MainActivity.this, o);
                     } catch (Throwable t) {
                         // repos sans alerte
                     }

@@ -5,7 +5,7 @@
   dist/index.html        la page Claude « Grotte Muscu » (polices Google, sans lecteur de codes-barres)
   web/                   la version web à mettre en ligne (iPhone, ordinateur) : fichiers séparés, hors ligne
 
-Assemblage : src/app.js reçoit src/muscles.js à la place de la ligne /*MUSCLES*/ et src/food.js à la place de /*FOOD*/ ;
+app.js reçoit le programme, le guide, le bilan mensuel, la montre, le carnet, les sauvegardes, les muscles et l’alimentation.
 muscles.js reçoit les images 3D (src/m3d.js) entre /*M3D*/ et /*M3D-FIN*/.
 Usage : python3 build.py   (sans « | head » : le script s'arrêterait avant la fin)
 """
@@ -30,7 +30,13 @@ def app_js():
     assert slot and mus.count('/*M3D*/') == 1, 'emplacement /*M3D*/ introuvable dans muscles.js'
     mus = mus[:slot.start()] + read('m3d.js').strip() + mus[slot.end():]
     app = read('app.js')
-    for mark, text in (('/*MUSCLES*/', mus), ('/*FOOD*/', read('food.js').rstrip('\n'))):
+    for mark, text in (('/*PROGRAMME*/', read('programme.js').rstrip('\n')),
+                       ('/*GUIDE*/', read('guide.js').rstrip('\n')),
+                       ('/*MOIS*/', read('mois.js').rstrip('\n')),
+                       ('/*MONTRE*/', read('montre.js').rstrip('\n')),
+                       ('/*CARNET*/', read('carnet.js').rstrip('\n')),
+                       ('/*BACKUP*/', read('backup.js').rstrip('\n')),
+                       ('/*MUSCLES*/', mus), ('/*FOOD*/', read('food.js').rstrip('\n'))):
         assert app.count(mark) == 1, mark
         app = app.replace(mark, text)
     return one_nl(app)

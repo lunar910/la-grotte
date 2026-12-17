@@ -1,0 +1,34 @@
+{
+  "commit": "863c1ed011a813c4fd2100f17609cd854a46e303",
+  "plan": ["push","pull","rest","push","pull","rest","rest"],
+  "sessions": {
+    "maison": {"push":["db_bench","db_incline","db_ohp","lat_raise","ext_nuque","pushup"],"pull":["db_row","bo_row","pullover","rear_fly","db_curl","hammer"]},
+    "ez": {"push":["db_bench","db_incline","db_ohp","lat_raise","ext_nuque","pushup"],"pull":["db_row","ez_row","pullover","rear_fly","ez_curl","hammer"]},
+    "salle": {"push":["g_chest_press","db_incline","db_ohp","g_cable_lat","g_ovh_ext","g_cable_fly"],"pull":["g_lat_pd","g_cable_row","g_straight_pd","g_face_pull","g_cable_curl","hammer"]}
+  },
+  "exercises": {
+    "db_bench": {"name":"Développé couché haltères","sets":4,"lo":8,"hi":12,"rest":120,"unit":"kg / haltère","pm":["pecs"],"sm":["triceps","epaules"]},
+    "db_incline": {"name":"Développé incliné haltères","sets":3,"lo":8,"hi":12,"rest":120,"unit":"kg / haltère","pm":["pecs"],"sm":["epaules","triceps"]},
+    "db_ohp": {"name":"Développé militaire assis","sets":3,"lo":8,"hi":12,"rest":120,"unit":"kg / haltère","pm":["epaules"],"sm":["triceps"]},
+    "lat_raise": {"name":"Élévations latérales","sets":4,"lo":12,"hi":20,"rest":90,"unit":"kg / haltère","pm":["epaules"],"sm":[]},
+    "ext_nuque": {"name":"Extension nuque, 1 haltère","sets":3,"lo":10,"hi":12,"rest":90,"unit":"kg","pm":["triceps"],"sm":[]},
+    "pushup": {"name":"Pompes","sets":2,"lo":0,"hi":0,"rest":90,"unit":"","pm":["pecs"],"sm":["triceps","epaules"]},
+    "db_row": {"name":"Rowing 1 bras appui banc","sets":4,"lo":8,"hi":12,"rest":120,"unit":"kg / haltère","per":"par bras","pm":["dos"],"sm":["biceps"]},
+    "bo_row": {"name":"Rowing 2 haltères buste penché","sets":3,"lo":8,"hi":12,"rest":120,"unit":"kg / haltère","pm":["dos"],"sm":["biceps"]},
+    "pullover": {"name":"Pull-over haltère","sets":3,"lo":10,"hi":15,"rest":120,"unit":"kg","pm":["dos"],"sm":["pecs"]},
+    "rear_fly": {"name":"Oiseau","sets":3,"lo":12,"hi":20,"rest":90,"unit":"kg / haltère","pm":["epaules"],"sm":["dos"]},
+    "db_curl": {"name":"Curl haltères","sets":3,"lo":8,"hi":12,"rest":90,"unit":"kg / haltère","pm":["biceps"],"sm":[]},
+    "hammer": {"name":"Curl marteau","sets":3,"lo":10,"hi":15,"rest":90,"unit":"kg / haltère","pm":["biceps"],"sm":[]},
+    "ez_row": {"name":"Rowing barre EZ paumes vers le haut","sets":3,"lo":8,"hi":12,"rest":120,"unit":"kg barre","pm":["dos"],"sm":["biceps"]},
+    "ez_curl": {"name":"Curl barre EZ","sets":3,"lo":8,"hi":12,"rest":90,"unit":"kg barre","pm":["biceps"],"sm":[]},
+    "g_chest_press": {"name":"Presse à pecs (machine)","sets":3,"lo":8,"hi":12,"rest":120,"unit":"kg","pm":["pecs"],"sm":["triceps","epaules"]},
+    "g_cable_lat": {"name":"Élévation latérale à la poulie","sets":3,"lo":12,"hi":20,"rest":90,"unit":"kg","per":"par bras","pm":["epaules"],"sm":[]},
+    "g_ovh_ext": {"name":"Extension triceps à la poulie, au-dessus de la tête","sets":3,"lo":10,"hi":12,"rest":90,"unit":"kg","pm":["triceps"],"sm":[]},
+    "g_cable_fly": {"name":"Écarté à la poulie","sets":2,"lo":12,"hi":15,"rest":90,"unit":"kg","pm":["pecs"],"sm":["epaules"]},
+    "g_lat_pd": {"name":"Tirage vertical","sets":3,"lo":8,"hi":12,"rest":120,"unit":"kg","pm":["dos"],"sm":["biceps"]},
+    "g_cable_row": {"name":"Tirage horizontal à la poulie basse","sets":3,"lo":8,"hi":12,"rest":120,"unit":"kg","pm":["dos"],"sm":["biceps"]},
+    "g_straight_pd": {"name":"Pull-over à la poulie, bras tendus","sets":3,"lo":12,"hi":15,"rest":90,"unit":"kg","pm":["dos"],"sm":[]},
+    "g_face_pull": {"name":"Face pull à la poulie","sets":3,"lo":12,"hi":20,"rest":90,"unit":"kg","pm":["epaules"],"sm":["dos"]},
+    "g_cable_curl": {"name":"Curl à la poulie basse","sets":3,"lo":8,"hi":12,"rest":90,"unit":"kg","pm":["biceps"],"sm":[]}
+  }
+}

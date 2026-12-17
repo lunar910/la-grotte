@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.lagrotte.muscu"
-    android:versionCode="24"
-    android:versionName="2.14">
+    android:versionCode="25"
+    android:versionName="2.15">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
 
@@ -69,6 +69,9 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Actions privées des notifications de repos et de test. -->
+        <receiver android:name=".RestAlerts" android:exported="false" />
 
         <!-- Widget de l'écran d'accueil : séance du jour et ce qu'il reste à manger -->
         <receiver

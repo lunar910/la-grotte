@@ -27,7 +27,6 @@ public class Remind extends BroadcastReceiver {
     static final String CHANNEL = "seances";
     static final String PERM = "android.permission.POST_NOTIFICATIONS";
     static final int NOTIF_ID = 7;
-    static final String REST = "app.lagrotte.muscu.REPOS";
     static final String REST_CHANNEL = "repos";
     static final int REST_ID = 8;
     /** Vibration de fin de repos. */
@@ -36,10 +35,6 @@ public class Remind extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         try {
-            if (i != null && REST.equals(i.getAction())) {
-                restFire(c, i.getStringExtra("label"));
-                return;
-            }
             if (i != null && ACTION.equals(i.getAction())) fire(c);
             schedule(c); // après un rappel, un redémarrage du téléphone ou une mise à jour de l'appli
         } catch (Throwable t) {
@@ -47,7 +42,7 @@ public class Remind extends BroadcastReceiver {
         }
     }
 
-    private static int flags() {
+    static int flags() {
         return PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
     }
 
@@ -125,63 +120,12 @@ public class Remind extends BroadcastReceiver {
     }
 
     /**
-     * v2.3 : fin du repos à l'heure `at` (en ms) ; `at` passé ou 0 : annule. Alarme à l'heure exacte quand Android
-     * le permet, sinon approchée. La notification vibre et passe sur la montre si son appli relaie l'appli La Grotte.
-     */
-    static void rest(Context c, long at, String label) {
-        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        if (am == null) return;
-        PendingIntent pi = restAlarm(c, label);
-        am.cancel(pi);
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm != null) nm.cancel(REST_ID);
-        if (at <= System.currentTimeMillis()) return;
-        try {
-            if (Build.VERSION.SDK_INT >= 31 && !S.exact(am)) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            else if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            else am.setExact(AlarmManager.RTC_WAKEUP, at, pi);
-        } catch (SecurityException e) {
-            if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            else am.set(AlarmManager.RTC_WAKEUP, at, pi);
-        }
-    }
-
-    private static PendingIntent restAlarm(Context c, String label) {
-        Intent i = new Intent(c, Remind.class).setAction(REST);
-        i.putExtra("label", label == null ? "" : label);
-        return PendingIntent.getBroadcast(c, 3, i, flags());
-    }
-
-    private static void restFire(Context c, String label) {
-        try {
-            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            if (Build.VERSION.SDK_INT >= 24 && !nm.areNotificationsEnabled()) return;
-            Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
-            if (open == null) open = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            PendingIntent tap = PendingIntent.getActivity(c, 2, open, flags());
-            int id = c.getResources().getIdentifier("ic_notif", "drawable", c.getPackageName());
-            int icon = id;
-            if (id == 0) icon = android.R.drawable.ic_popup_reminder;
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? O.restBuilder(c, nm)
-                    : new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH).setVibrate(BUZZ);
-            b.setSmallIcon(icon).setContentTitle("Repos fini")
-                    .setContentText(label == null || label.length() == 0 ? "Série suivante." : label + " : série suivante.")
-                    .setContentIntent(tap).setAutoCancel(true);
-            if (Build.VERSION.SDK_INT >= 21) b.setColor(0xFFFF7A45).setCategory(Notification.CATEGORY_ALARM);
-            nm.notify(REST_ID, b.build());
-        } catch (Throwable t) {
-            // pas de notification
-        }
-    }
-
-    /**
      * v2.10 : ce que le téléphone dit des notifications, pour le test de la montre (Règles > Réglages).
      * JSON : sdk, perm (autorisation Android 13+), on (notifications de l'appli), ch (importance du canal « Fin du repos »,
      * -1 inconnue), exact (alarme à l'heure exacte permise), dnd (Ne pas déranger actif).
      */
     static String status(Context c) {
-        boolean perm = true, on = true, exact = true, dnd = false;
+        boolean perm = true, on = true, exact = true, dnd = false, vibrate = true;
         int ch = -1;
         try {
             if (Build.VERSION.SDK_INT >= 33) perm = c.checkSelfPermission(PERM) == PackageManager.PERMISSION_GRANTED;
@@ -189,7 +133,10 @@ public class Remind extends BroadcastReceiver {
             if (nm != null) {
                 if (Build.VERSION.SDK_INT >= 24) on = nm.areNotificationsEnabled();
                 if (Build.VERSION.SDK_INT >= 23 && nm.getCurrentInterruptionFilter() > NotificationManager.INTERRUPTION_FILTER_ALL) dnd = true;
-                if (Build.VERSION.SDK_INT >= 26) ch = O.restImportance(c, nm);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    ch = O.restImportance(c, nm);
+                    vibrate = O.restVibration(nm);
+                }
             }
             AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
             if (am != null && Build.VERSION.SDK_INT >= 31) exact = S.exact(am);
@@ -197,7 +144,7 @@ public class Remind extends BroadcastReceiver {
             // on répond avec ce qu'on sait
         }
         return "{\"sdk\":" + Build.VERSION.SDK_INT + ",\"perm\":" + perm + ",\"on\":" + on + ",\"ch\":" + ch
-                + ",\"exact\":" + exact + ",\"dnd\":" + dnd + "}";
+                + ",\"exact\":" + exact + ",\"dnd\":" + dnd + ",\"vibrate\":" + vibrate + "}";
     }
 
     /** Android 8+ : il faut des canaux de notification. Classe à part, chargée seulement sur ces versions. */
@@ -218,6 +165,11 @@ public class Remind extends BroadcastReceiver {
             ch.setSound(null, null);
             nm.createNotificationChannel(ch);
             return new Notification.Builder(c, REST_CHANNEL).setTimeoutAfter(30000);
+        }
+
+        static boolean restVibration(NotificationManager nm) {
+            NotificationChannel ch = nm.getNotificationChannel(REST_CHANNEL);
+            return ch == null || ch.shouldVibrate();
         }
 
         /** Importance du canal « Fin du repos » telle que réglée sur le téléphone (-1 si inconnue). */
